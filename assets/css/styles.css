@@ -1,7 +1,39 @@
 /* ==========================================================================
    KIA — brand strategy & identity studio
-   Paper / ink / burnt orange. RTL Persian with Latin editorial accents.
+   Paper / ink / burnt orange. RTL Persian, all type in Vazirmatn.
    ========================================================================== */
+
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("../fonts/Vazirmatn-Light.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("../fonts/Vazirmatn-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("../fonts/Vazirmatn-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("../fonts/Vazirmatn-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
   --paper: #f1eee7;
@@ -19,7 +51,6 @@
   --head-h: 4.6rem;
 
   --font-fa: "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
-  --font-en: "Instrument Serif", "Times New Roman", serif;
   --ease: cubic-bezier(0.22, 0.68, 0.16, 1);
 }
 
@@ -87,9 +118,9 @@ ol {
   outline-offset: 3px;
 }
 
-/* Latin / editorial accent type ------------------------------------------- */
+/* Latin runs / wide-tracked editorial labels ------------------------------- */
 .en {
-  font-family: var(--font-en);
+  font-family: var(--font-fa);
   direction: ltr;
   unicode-bidi: isolate;
   font-weight: 400;
@@ -327,7 +358,7 @@ body.nav-open .menu-toggle span:nth-child(2) {
   padding: calc(var(--head-h) + clamp(1.5rem, 5vh, 4rem)) var(--pad)
     clamp(1.5rem, 3vh, 2.4rem);
   display: grid;
-  grid-template-rows: auto auto auto 1fr;
+  grid-template-rows: auto 1fr auto;
   align-content: start;
   gap: clamp(1rem, 2.6vh, 2rem);
   position: relative;
@@ -353,17 +384,67 @@ body.nav-open .menu-toggle span:nth-child(2) {
 
 .hero__eyebrow-en {
   margin-inline-start: auto;
-  font-size: 0.86rem;
-  letter-spacing: 0.02em;
+  font-size: 0.62rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
   color: var(--ink-mute);
 }
 
+.hero__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.34fr) minmax(0, 0.66fr);
+  align-items: end;
+  gap: clamp(1.5rem, 3.6vw, 3.4rem);
+  min-width: 0;
+}
+
+.hero__statement {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: clamp(0.9rem, 2vh, 1.6rem);
+  min-width: 0;
+}
+
 .hero__title {
-  font-size: clamp(3rem, 12.2vw, 11.4rem);
+  font-size: clamp(2.7rem, 8.7vw, 8.4rem);
   font-weight: 500;
-  line-height: 1.05;
+  line-height: 1.06;
   letter-spacing: -0.035em;
-  margin-top: auto;
+  margin: 0;
+}
+
+.hero__figure {
+  margin: 0;
+  min-width: 0;
+}
+
+.hero__figure img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: min(52vh, 30rem);
+  object-fit: cover;
+  object-position: 50% 55%;
+  filter: saturate(0.94) contrast(1.03);
+}
+
+.hero__figure figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-top: 0.7rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.7rem;
+  color: var(--ink-mute);
+}
+
+.hero__figure figcaption .en {
+  font-size: 0.6rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .hero__title .line {
@@ -376,10 +457,12 @@ body.nav-open .menu-toggle span:nth-child(2) {
 }
 
 .hero__latin {
-  font-size: clamp(1.05rem, 2.5vw, 2.1rem);
-  font-style: italic;
+  font-size: clamp(0.64rem, 1vw, 0.82rem);
+  font-weight: 300;
+  text-transform: uppercase;
   color: var(--ink-soft);
-  letter-spacing: 0.01em;
+  letter-spacing: 0.34em;
+  line-height: 1.7;
 }
 
 .hero__foot {
@@ -452,9 +535,14 @@ body.nav-open .menu-toggle span:nth-child(2) {
 
 .js .hero__eyebrow,
 .js .hero__latin,
-.js .hero__foot {
+.js .hero__foot,
+.js .hero__figure {
   animation: fade 1.2s var(--ease) both;
   animation-delay: 0.75s;
+}
+
+.js .hero__figure {
+  animation-delay: 0.95s;
 }
 
 @keyframes rise {
@@ -646,8 +734,9 @@ body.nav-open .menu-toggle span:nth-child(2) {
 }
 
 .cap__en {
-  font-size: 0.98rem;
-  font-style: italic;
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
   color: var(--ink-mute);
 }
 
@@ -778,10 +867,11 @@ body.nav-open .menu-toggle span:nth-child(2) {
 }
 
 .step__en {
-  font-size: 0.94rem;
-  font-style: italic;
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
   color: var(--ink-mute);
-  margin-bottom: 0.8rem;
+  margin-bottom: 0.85rem;
 }
 
 .step p {
@@ -917,9 +1007,9 @@ body.nav-open .menu-toggle span:nth-child(2) {
 }
 
 .contact__mail {
-  font-size: clamp(1.2rem, 3.2vw, 2.2rem);
-  font-style: italic;
-  letter-spacing: 0.01em;
+  font-size: clamp(1.1rem, 2.8vw, 1.9rem);
+  font-weight: 300;
+  letter-spacing: 0.02em;
   border-bottom: 1px solid var(--line-strong);
   padding-bottom: 0.15rem;
   transition: color 0.4s var(--ease), border-color 0.4s var(--ease);
@@ -960,10 +1050,12 @@ body.nav-open .menu-toggle span:nth-child(2) {
 }
 
 .site-foot__latin {
-  font-style: italic;
-  font-size: 1rem;
+  font-size: 0.6rem;
+  font-weight: 300;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
   color: var(--ink-soft);
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.6rem;
 }
 
 .site-foot__nav {
@@ -1015,6 +1107,10 @@ body.nav-open .menu-toggle span:nth-child(2) {
 @media (max-width: 1080px) {
   .studio__grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  }
+
+  .hero__main {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
   }
 }
 
@@ -1090,6 +1186,25 @@ body.nav-open .menu-toggle span:nth-child(2) {
     text-align: right;
   }
 
+  .hero__main {
+    grid-template-columns: 1fr;
+    gap: clamp(1.4rem, 4vh, 2rem);
+  }
+
+  .hero__title {
+    font-size: clamp(2.7rem, 11.5vw, 6rem);
+  }
+
+  .hero__figure {
+    order: 2;
+  }
+
+  .hero__figure img {
+    aspect-ratio: 4 / 3;
+    max-height: none;
+    object-position: 50% 60%;
+  }
+
   .approach__grid {
     grid-template-columns: 1fr;
     gap: 1.8rem;
@@ -1154,7 +1269,7 @@ body.nav-open .menu-toggle span:nth-child(2) {
   }
 
   .hero__title {
-    font-size: clamp(2.6rem, 13.5vw, 6rem);
+    font-size: clamp(2.5rem, 13vw, 6rem);
     line-height: 1.12;
   }
 
@@ -1227,6 +1342,7 @@ body.nav-open .menu-toggle span:nth-child(2) {
   .js .hero__eyebrow,
   .js .hero__latin,
   .js .hero__foot,
+  .js .hero__figure,
   .scroll-cue svg,
   .marquee__track {
     animation: none !important;
