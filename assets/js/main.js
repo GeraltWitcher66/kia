@@ -1,53 +1,98 @@
 (function () {
   "use strict";
 
-  /* ------------------------------------------------------------------------
-     One place to change the studio's contact details.
-     Everything marked [data-mail] in the markup follows it.
-     ---------------------------------------------------------------------- */
-  var SITE = {
-    email: "hello@kia.studio",
-  };
-
   var doc = document;
+  var root = doc.documentElement;
   var body = doc.body;
+  var isEn = root.lang === "en";
+  var S = window.KIA_SITE || {};
+
   var head = doc.querySelector(".site-head");
   var nav = doc.getElementById("nav");
   var toggle = doc.querySelector(".menu-toggle");
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  /* Contact email -------------------------------------------------------- */
-  Array.prototype.forEach.call(doc.querySelectorAll("[data-mail]"), function (el) {
-    el.setAttribute("href", "mailto:" + SITE.email);
-    if (el.hasAttribute("data-mail-text")) el.textContent = SITE.email;
-    if (el.hasAttribute("data-mail-subject")) {
-      el.setAttribute(
-        "href",
-        "mailto:" +
-          SITE.email +
-          "?subject=" +
-          encodeURIComponent(
-            "درخواست شروع پروژه — " + el.getAttribute("data-mail-subject")
-          )
-      );
-    }
-  });
+  /* ------------------------------------------------------------------ site */
+  /* Every [data-site] hook is filled from assets/js/site-config.js. */
+  (function fillSite() {
+    var lang = isEn ? "en" : "fa";
+    var local = S[lang] || {};
+    var text = {
+      email: S.email,
+      phone: !isEn && S.phoneDisplay ? S.phoneDisplay : S.phoneDisplayEn,
+      address: local.address,
+      "address-short": local.addressShort,
+      hours: local.hours,
+    };
 
-  /* Header background on scroll ------------------------------------------ */
+    Array.prototype.forEach.call(
+      doc.querySelectorAll("[data-site]"),
+      function (el) {
+        var key = el.getAttribute("data-site");
+        if (key === "phone") {
+          if (text.phone) el.textContent = text.phone;
+          if (S.phoneHref) el.setAttribute("href", S.phoneHref);
+          return;
+        }
+        if (text[key] !== undefined && text[key] !== "") {
+          el.textContent = text[key];
+        }
+      }
+    );
+
+    Array.prototype.forEach.call(
+      doc.querySelectorAll("[data-mail]"),
+      function (el) {
+        if (!S.email) return;
+        el.setAttribute("href", "mailto:" + S.email);
+        if (el.hasAttribute("data-mail-text")) el.textContent = S.email;
+      }
+    );
+
+    Array.prototype.forEach.call(
+      doc.querySelectorAll("[data-map]"),
+      function (el) {
+        if (S.mapUrl) el.setAttribute("href", S.mapUrl);
+        el.setAttribute("target", "_blank");
+        el.setAttribute("rel", "noopener");
+      }
+    );
+
+    Array.prototype.forEach.call(
+      doc.querySelectorAll("[data-social]"),
+      function (el) {
+        var key = el.getAttribute("data-social");
+        var entry = (S.social || []).filter(function (item) {
+          return item.key === key;
+        })[0];
+        if (!entry) return;
+        el.setAttribute("href", entry.url);
+        el.setAttribute("target", "_blank");
+        el.setAttribute("rel", "noopener");
+        var label = el.querySelector("[data-social-label]");
+        if (label) label.textContent = entry.label;
+      }
+    );
+  })();
+
+  /* ---------------------------------------------------------------- header */
   if (head) {
     var syncHead = function () {
-      head.classList.toggle("is-scrolled", window.scrollY > 16);
+      head.classList.toggle("is-scrolled", window.scrollY > 12);
     };
     syncHead();
     window.addEventListener("scroll", syncHead, { passive: true });
   }
 
-  /* Mobile navigation ---------------------------------------------------- */
+  /* ------------------------------------------------------------ navigation */
   if (toggle && nav) {
     var setMenu = function (open) {
       body.classList.toggle("nav-open", open);
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
-      toggle.setAttribute("aria-label", open ? "بستن منو" : "منو");
+      toggle.setAttribute(
+        "aria-label",
+        open ? (isEn ? "Close menu" : "بستن منو") : isEn ? "Menu" : "منو"
+      );
     };
 
     toggle.addEventListener("click", function () {
@@ -66,7 +111,7 @@
     });
   }
 
-  /* Scroll reveals ------------------------------------------------------- */
+  /* --------------------------------------------------------------- reveals */
   var revealItems = Array.prototype.slice.call(
     doc.querySelectorAll("[data-reveal]")
   );
@@ -79,7 +124,7 @@
           })
         : [];
       var index = Math.max(0, siblings.indexOf(el));
-      el.style.setProperty("--d", Math.min(index, 5) * 70 + "ms");
+      el.style.setProperty("--d", Math.min(index, 6) * 60 + "ms");
     });
 
     var revealObserver = new IntersectionObserver(
@@ -90,7 +135,7 @@
           revealObserver.unobserve(entry.target);
         });
       },
-      { rootMargin: "0px 0px -6% 0px", threshold: 0.12 }
+      { rootMargin: "0px 0px -5% 0px", threshold: 0.1 }
     );
 
     revealItems.forEach(function (el) {
@@ -102,7 +147,7 @@
     });
   }
 
-  /* Active navigation on the home page ----------------------------------- */
+  /* -------------------------------------------------------- active section */
   var sections = Array.prototype.slice.call(
     doc.querySelectorAll("main section[id]")
   );
@@ -136,27 +181,64 @@
     });
   }
 
-  /* Work filter ---------------------------------------------------------- */
-  var chips = Array.prototype.slice.call(doc.querySelectorAll("[data-filter]"));
+  /* ---------------------------------------------------------------- filter */
+  var filterButtons = Array.prototype.slice.call(
+    doc.querySelectorAll("[data-filter]")
+  );
   var grid = doc.querySelector("[data-work-grid]");
+  var countLine = doc.querySelector("[data-work-count]");
 
-  if (grid && chips.length) {
+  if (grid && filterButtons.length) {
     var tiles = Array.prototype.slice.call(
       grid.querySelectorAll("[data-service]")
     );
+    var words = isEn
+      ? ["", "one", "two", "three", "four", "five", "six"]
+      : ["", "یک", "دو", "سه", "چهار", "پنج", "شش"];
+
+    var sayCount = function (value, shown) {
+      if (!countLine) return;
+      var button = filterButtons.filter(function (b) {
+        return b.getAttribute("data-filter") === value;
+      })[0];
+      var label = button
+        ? button.getAttribute("data-count-label") || button.textContent
+        : "";
+      var count = words[shown] || String(shown);
+      if (isEn) {
+        countLine.textContent =
+          shown === 6
+            ? "Six case studies across every discipline"
+            : count.charAt(0).toUpperCase() +
+              count.slice(1) +
+              (shown === 1 ? " case study" : " case studies") +
+              " in " +
+              label;
+      } else {
+        countLine.textContent =
+          shown === 6
+            ? "شش مطالعه موردی در همهٔ تخصص‌ها"
+            : count + " مطالعه موردی در " + label;
+      }
+    };
 
     var applyFilter = function (value, remember) {
-      chips.forEach(function (chip) {
-        chip.setAttribute(
+      filterButtons.forEach(function (button) {
+        button.setAttribute(
           "aria-pressed",
-          chip.getAttribute("data-filter") === value ? "true" : "false"
+          button.getAttribute("data-filter") === value ? "true" : "false"
         );
       });
 
+      var shown = 0;
       tiles.forEach(function (tile) {
         var services = (tile.getAttribute("data-service") || "").split(" ");
-        tile.hidden = value !== "all" && services.indexOf(value) === -1;
+        var match = value === "all" || services.indexOf(value) !== -1;
+        tile.hidden = !match;
+        if (match) shown += 1;
       });
+
+      sayCount(value, shown);
 
       if (remember && window.history && window.history.replaceState) {
         var base = window.location.pathname + window.location.hash;
@@ -168,10 +250,10 @@
       }
     };
 
-    var known = chips.map(function (chip) {
-      return chip.getAttribute("data-filter");
+    var known = filterButtons.map(function (button) {
+      return button.getAttribute("data-filter");
     });
-    var requested = "";
+    var requested = "all";
     try {
       requested =
         new URLSearchParams(window.location.search).get("service") || "all";
@@ -182,23 +264,23 @@
 
     applyFilter(requested, false);
 
-    chips.forEach(function (chip) {
-      chip.addEventListener("click", function () {
-        applyFilter(chip.getAttribute("data-filter"), true);
+    filterButtons.forEach(function (button) {
+      button.addEventListener("click", function () {
+        applyFilter(button.getAttribute("data-filter"), true);
       });
     });
   }
 
-  /* Process progress rail ------------------------------------------------ */
+  /* -------------------------------------------------------- process rail */
   var steps = doc.querySelector(".steps");
   var stepsFill = doc.querySelector(".steps__fill");
 
   if (steps && stepsFill && !reduceMotion.matches) {
     var syncSteps = function () {
       var rect = steps.getBoundingClientRect();
-      var vh = window.innerHeight || doc.documentElement.clientHeight;
-      var start = vh * 0.86;
-      var span = rect.height + vh * 0.36;
+      var vh = window.innerHeight || root.clientHeight;
+      var start = vh * 0.88;
+      var span = rect.height + vh * 0.3;
       var p = (start - rect.top) / span;
       p = p < 0 ? 0 : p > 1 ? 1 : p;
       stepsFill.style.setProperty("--p", p.toFixed(3));
@@ -209,13 +291,53 @@
     window.addEventListener("resize", syncSteps);
   }
 
-  /* Start-a-project form: builds a mail draft, stores nothing ------------ */
+  /* ----------------------------------------------------------------- form */
   var form = doc.getElementById("start-form");
-  var status = doc.getElementById("form-status");
+  var success = doc.getElementById("form-success");
 
-  if (form) {
-    var say = function (message) {
-      if (status) status.textContent = message;
+  if (form && success) {
+    var fa = !isEn;
+    var copy = {
+      name: fa ? "نام خود را بنویسید." : "Please enter your name.",
+      brand: fa ? "نام برند یا کسب‌وکار را بنویسید." : "Please enter the brand name.",
+      phone: fa
+        ? "شماره تماس را کامل بنویسید؛ دست‌کم ۸ رقم."
+        : "Please enter a full phone number (at least 8 digits).",
+      email: fa
+        ? "اگر ایمیل می‌نویسید، نشانی کامل باشد."
+        : "If you add an email, make it a complete address.",
+    };
+
+    var setError = function (field, message) {
+      var holder = field.closest(".field");
+      if (!holder) return;
+      var note = holder.querySelector(".field__error");
+      if (!message) {
+        field.removeAttribute("aria-invalid");
+        field.removeAttribute("aria-describedby");
+        if (note) note.remove();
+        return;
+      }
+      field.setAttribute("aria-invalid", "true");
+      if (!note) {
+        note = doc.createElement("p");
+        note.className = "field__error";
+        note.id = (field.id || "field") + "-error";
+        holder.appendChild(note);
+      }
+      note.textContent = message;
+      field.setAttribute("aria-describedby", note.id);
+    };
+
+    var digits = function (value) {
+      return value
+        .replace(/[\u06F0-\u06F9]/g, function (d) {
+          return String(d.charCodeAt(0) - 0x06f0);
+        })
+        .replace(/[\u0660-\u0669]/g, function (d) {
+          return String(d.charCodeAt(0) - 0x0660);
+        })
+        .replace(/[^\d]/g, "");
     };
 
     form.addEventListener("submit", function (event) {
@@ -226,65 +348,104 @@
         return String(data.get(name) || "").trim();
       };
 
+      var fName = form.querySelector('[name="name"]');
+      var fBrand = form.querySelector('[name="brand"]');
+      var fPhone = form.querySelector('[name="phone"]');
+      var fEmail = form.querySelector('[name="email"]');
+
       var name = value("name");
       var brand = value("brand");
       var phone = value("phone");
+      var email = value("email");
       var note = value("note");
+      var budget = value("budget");
       var needs = data.getAll("need").map(String);
+      var problems = [];
 
-      var missing = [];
-      if (!name) missing.push("نام");
-      if (!brand) missing.push("نام برند");
+      setError(fName, "");
+      setError(fBrand, "");
+      setError(fPhone, "");
+      setError(fEmail, "");
 
-      if (missing.length) {
-        say("برای شروع، این بخش‌ها را پر کنید: " + missing.join("، ") + ".");
-        var first = form.querySelector('[name="' + (name ? "brand" : "name") + '"]');
-        if (first) first.focus();
+      if (name.length < 2) {
+        setError(fName, copy.name);
+        problems.push(fName);
+      }
+      if (brand.length < 2) {
+        setError(fBrand, copy.brand);
+        problems.push(fBrand);
+      }
+      if (digits(phone).length < 8) {
+        setError(fPhone, copy.phone);
+        problems.push(fPhone);
+      }
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        setError(fEmail, copy.email);
+        problems.push(fEmail);
+      }
+
+      if (problems.length) {
+        problems[0].focus();
         return;
       }
 
       var lines = [
-        "درخواست شروع پروژه — کیا",
+        fa ? "درخواست شروع پروژه — کیا" : "Project enquiry — KIA",
         "",
-        "نام: " + name,
-        "برند: " + brand,
-        "شماره تماس: " + (phone || "—"),
-        "نوع نیاز: " + (needs.length ? needs.join("، ") : "—"),
+        (fa ? "نام: " : "Name: ") + name,
+        (fa ? "برند: " : "Brand: ") + brand,
+        (fa ? "شماره تماس: " : "Phone: ") + phone,
+        (fa ? "ایمیل: " : "Email: ") + (email || "—"),
+        (fa ? "بودجه تقریبی: " : "Budget: ") + (budget || "—"),
+        (fa ? "نوع نیاز: " : "Needs: ") +
+          (needs.length ? needs.join(fa ? "، " : ", ") : "—"),
         "",
-        "توضیح:",
+        fa ? "توضیح:" : "Brief:",
         note || "—",
-        "",
-        "— ارسال‌شده از وب‌سایت کیا",
       ];
 
-      var href =
-        "mailto:" +
-        SITE.email +
-        "?subject=" +
-        encodeURIComponent("درخواست شروع پروژه — " + brand) +
-        "&body=" +
-        encodeURIComponent(lines.join("\n"));
+      var mail = success.querySelector("[data-success-mail]");
+      if (mail && S.email) {
+        mail.setAttribute(
+          "href",
+          "mailto:" +
+            S.email +
+            "?subject=" +
+            encodeURIComponent(
+              (fa ? "درخواست شروع پروژه — " : "Project enquiry — ") + brand
+            ) +
+            "&body=" +
+            encodeURIComponent(lines.join("\n"))
+        );
+      }
 
-      window.location.href = href;
-      say(
-        "ایمیل آماده شد. اگر برنامهٔ ایمیل باز نشد، پیام را در همین صفحه نگه دارید یا به " +
-          SITE.email +
-          " بنویسید."
-      );
+      form.hidden = true;
+      success.hidden = false;
+      success.setAttribute("tabindex", "-1");
+      success.focus({ preventScroll: true });
+      success.scrollIntoView({
+        behavior: reduceMotion.matches ? "auto" : "smooth",
+        block: "center",
+      });
     });
   }
 
-  /* Persian (Solar Hijri) year ------------------------------------------- */
+  /* ----------------------------------------------------------------- year */
   var yearEl = doc.getElementById("year");
   if (yearEl) {
-    try {
-      var formatted = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
-        year: "numeric",
-      }).format(new Date());
-      var digits = formatted.replace(/[^۰-۹0-9]/g, "");
-      if (digits) yearEl.textContent = digits;
-    } catch (error) {
-      /* keep the static fallback year */
+    var now = new Date();
+    if (isEn) {
+      yearEl.textContent = String(now.getFullYear());
+    } else {
+      try {
+        var formatted = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+          year: "numeric",
+        }).format(now);
+        var passed = formatted.replace(/[^۰-۹]/g, "");
+        if (passed) yearEl.textContent = passed;
+      } catch (error) {
+        /* the static fallback year stays in place */
+      }
     }
   }
 })();
